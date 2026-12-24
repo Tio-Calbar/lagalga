@@ -253,7 +253,8 @@ export function criaLagga(palco, op) {
     if (!antes || op.parado) { eixo.position.y = tigY; ctl.alvoY = alvo(); aneis.forEach(A => { A.mesh.position.y = A.y; }); }
     acorda();
   }
-  const alvo = () => est.n * RH / 2 - (palco.clientWidth < 520 && !op.captura ? 1.1 : .1);   // no celular os botões ficam embaixo
+  let folga = 0;                                // 1 = as cores estão abertas por cima da parte de baixo do 3D
+  const alvo = () => est.n * RH / 2 - (palco.clientWidth < 520 && !op.captura ? 1.1 : .1) - folga * 3.6;   // no celular os botões ficam embaixo
   function gravaNome(t, fonte) { nome.desenha(t, fonte); acorda(); }
   function anelDoNome(i) { est.nomeIdx = i; aneis.forEach((A, k) => { A.u.uTemNome.value = k === i ? 1 : 0; }); acorda(); }
   function pinta(i, hex) {
@@ -343,7 +344,7 @@ export function criaLagga(palco, op) {
     if (ctl.meta) { ctl.az = segue(ctl.az, ctl.meta.az, 6); ctl.el = segue(ctl.el, ctl.meta.el, 6); if (!vivo) ctl.meta = null; }
     else if (ctl.gira) { ctl.az += dt * .32; ctl.el = segue(ctl.el, .36, 1.5); vivo = true; }
     else if (!ctl.segura && Math.abs(ctl.vaz) + Math.abs(ctl.vel) > .01) { ctl.az += ctl.vaz * dt; ctl.el = limita(ctl.el + ctl.vel * dt, -1.5, 1.5); const f = Math.exp(-6 * dt); ctl.vaz *= f; ctl.vel *= f; vivo = true; }
-    ctl.d = segue(ctl.d, ctl.zoom * (est.n > 3 ? 1.13 : 1), 8); ctl.alvoY = segue(ctl.alvoY, alvo(), 5); posiciona();
+    ctl.d = segue(ctl.d, ctl.zoom * (est.n > 3 ? 1.13 : 1) * (1 + folga * .24), 8); ctl.alvoY = segue(ctl.alvoY, alvo(), 5); posiciona();
     aneis[0].u.uBaixo.value = suave(cam.position.y, -6, 2) * .85 + .15;   // visto por baixo não há chão fazendo sombra
     eixo.position.y = segue(eixo.position.y, tigY, 7);
     sombra.material.opacity = limita((cam.position.y + 4) / 10, 0, 1);
@@ -379,6 +380,7 @@ export function criaLagga(palco, op) {
   mede();
   return {
     monta, pinta, gravaNome, anelDoNome, vista, girar, aproxima, estat, girando: () => ctl.gira,
+    abreEspaco(l) { folga = l ? 1 : 0; acorda(); },
     pisca(i) { aneis[i].u.uBrilho.value = .16; acorda(); },
     interno: { renderer, scene, cam, ctl, aneis, tigela, eixo, sombra, aco, passo, posiciona, mede }
   };

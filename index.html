@@ -65,6 +65,18 @@ var h=location.hash.slice(1);d.dataset.pg=/^(produtos|tamanho|cores|duvidas|sobr
 </div>
 <div class="rolar" id="rolar" aria-hidden="true"><span>Role</span><i></i></div>
 <div class="marquee" role="group" aria-label="LAGGAs personalizados"><div class="track" id="track"></div></div>
+<div class="pecas-pista" id="pecasPista">
+<div class="wrap pecas" id="pecas">
+  <h2><span class="sc">Peça por</span>peça</h2>
+  <div class="pecas-f" id="pecasF"><span class="chao" data-k="0"></span><img loading="lazy" decoding="async" data-k="0" src="assets/img/capa/ruth-0.webp" width="880" height="880" alt=""><img loading="lazy" decoding="async" data-k="1" src="assets/img/capa/ruth-1.webp" width="880" height="880" alt=""><img loading="lazy" decoding="async" data-k="2" src="assets/img/capa/ruth-2.webp" width="880" height="880" alt=""><img loading="lazy" decoding="async" data-k="3" src="assets/img/capa/peca-tigela.webp" width="880" height="880" alt=""><img loading="lazy" decoding="async" data-k="1" src="assets/img/capa/peca-frente-1.webp" width="880" height="880" alt=""><img loading="lazy" decoding="async" data-k="2" src="assets/img/capa/peca-frente-2.webp" width="880" height="880" alt=""><img loading="lazy" decoding="async" data-k="3" src="assets/img/capa/ruth-tigela.webp" width="880" height="880" alt="LAGGA da Ruth com as peças separadas: tigela de inox e três anéis"></div>
+  <ol class="pecas-t" id="pecasT">
+    <li><h3>Tigela de inox</h3><p>Em dois tamanhos: 360 ml ou 750 ml.</p></li>
+    <li><h3>Uma cor em cada anel</h3><p>São 14 cores para combinar do seu jeito.</p></li>
+    <li><h3>O nome vai gravado</h3><p>Você escolhe o anel e a letra. Já está incluso no valor.</p></li>
+    <li><h3>A altura é você quem escolhe</h3><p>Cada anel soma 4 cm. Dá para montar com 2, 3 ou 4.</p></li>
+  </ol>
+</div>
+</div>
 <div class="wrap mao">
   <div class="mao-t">
     <h2><span class="sc">Veja o</span>tamanho real</h2>
@@ -100,7 +112,8 @@ var h=location.hash.slice(1);d.dataset.pg=/^(produtos|tamanho|cores|duvidas|sobr
       <button type="button" data-v="baixo">De baixo</button>
     </div>
     <div class="zoom" id="zoom"><button type="button" data-z=".85" aria-label="Aproximar">+</button><button type="button" data-z="1.18" aria-label="Afastar">−</button></div>
-    <div class="hint">Arraste para girar · toque num anel para selecionar</div>
+    <div class="tintas" id="tintas" role="group" aria-label="Cor do anel tocado" hidden><div class="tintas-t"><b id="tintasN"></b><button type="button" id="tintasX" aria-label="Fechar as cores">✕</button></div><div class="tintas-c" id="tintasC"></div></div>
+    <div class="hint">Arraste para girar · toque num anel para trocar a cor</div>
   </div>
 
   <div class="panel">
@@ -139,6 +152,8 @@ var h=location.hash.slice(1);d.dataset.pg=/^(produtos|tamanho|cores|duvidas|sobr
       <span class="ship">Previsão de envio: a partir de 3 dias após a confirmação do pedido.</span>
       <span class="sub" id="avista"></span>
       <a class="btn" id="wa" href="https://wa.me/5551995856711" target="_blank" rel="noopener">Pedir este LAGGA no WhatsApp</a>
+      <button type="button" class="btn alt" id="mandar">Mandar para alguém ver</button>
+      <span class="sub" id="mandarOk" role="status"></span>
     </div>
   </div>
   <div class="barra" id="barra"><span><small id="barraR"></small><b id="barraP"></b></span><button type="button" class="btn" id="barraB">Pedir</button></div>

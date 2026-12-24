@@ -4,7 +4,9 @@
 
 /* ================= DADOS: é aqui que se atualizam preços, cores e fotos ================= */
 var ZAP = '5551995856711';
+var SITE = 'https://lagalga.com.br/';
 var PRECO = { 2: { 360: 75.90, 750: 99.90 }, 3: { 360: 91.90, 750: 119.90 }, 4: { 360: 107.90, 750: 139.90 } };
+/* O link do LAGGA montado guarda a posição da cor nesta lista: cor nova entra sempre no fim. */
 var CORES = [['Laranja', '#e49666'], ['Marrom', '#634638'], ['Nude', '#dfc499'], ['Amarelo', '#fbce03'], ['Azul celeste', '#12afe2'], ['Azul', '#0a63bd'], ['Rosa fúcsia', '#b60490'], ['Azul pastel', '#bedce6'], ['Rosa claro', '#f6c0da'], ['Lilás', '#d2b7e0'], ['Branco', '#f0f1f3'], ['Gelo', '#99a49e'], ['Preto', '#3a383b'], ['Vermelho', '#ea2946']];
 /* Para pôr uma foto nova: salve em assets/img/lagga/ em pé (4:5), como nome.webp (800 px de largura) e nome-400.webp, e acrescente uma linha.
    cores = de baixo para cima · anel = em qual anel vai o nome (0 = o de baixo) */
@@ -73,32 +75,70 @@ function desenhaAneis() {
     n += '<button type="button" data-i="' + i + '" aria-pressed="' + (i === st.anel) + '">' + ponto + (i === st.n - 1 ? 'Topo' : i === 0 ? 'Base' : st.n === 3 ? 'Meio' : (st.n - i) + 'º') + '</button>';
   }
   troca($('rings'), h); troca($('nring'), n);
-  marca(amostras, 'c', st.cores[st.sel]);
+  marca(amostras, 'c', st.cores[st.sel]); marca($('tintasC'), 'c', st.cores[st.sel]); $('tintasN').textContent = lugar(st.sel) + ': ' + st.cores[st.sel];
   $('cname').textContent = lugar(st.sel) + ': ' + st.cores[st.sel];
 }
 /* refaz a lista sem tirar o foco de quem usa teclado */
 function troca(cx, h) { var a = doc.activeElement, i = a && cx.contains(a) ? a.dataset.i : null; cx.innerHTML = h; if (i !== null) { var b = cx.querySelector('[data-i="' + i + '"]'); if (b) b.focus({ preventScroll: true }); } }
 function nomeFinal() { var t = st.nome.trim(); return LETRAS[st.letra].alta ? t.toUpperCase() : t; }
+/* preço: os algarismos que mudaram rolam para o valor novo */
+function rola(el, txt) {
+  var antes = el.textContent; if (antes === txt) return;
+  var anima = MOV && antes.length > 4 && el.offsetParent, sobe = parseFloat(txt.slice(3).replace(',', '.')) > parseFloat(antes.slice(3).replace(',', '.'));
+  var dif = txt.length - antes.length;
+  el.innerHTML = txt.split('').map(function (c, i) {
+    var a = antes[i - dif] || ''; if (!/\d/.test(c)) return c;
+    return '<i class="dg"><u data-a="' + (/\d/.test(a) ? a : '') + '"' + (a !== c ? ' class="m"' : '') + '>' + c + '</u></i>';
+  }).join('');
+  if (anima) qq('.m', el).forEach(function (u, i) {
+    u.style.setProperty('--de', sobe ? '-100%' : '100%');
+    u.animate([{ transform: 'translateY(' + (sobe ? 100 : -100) + '%)' }, { transform: 'none' }], { duration: 480, delay: i * 45, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+  });
+}
+/* link do LAGGA montado: #m=anéis.ml.cores de baixo para cima.anel do nome.letra.nome */
+function linkMontado() {
+  var cores = st.cores.slice(0, st.n).map(function (n) { return CORES.findIndex(function (c) { return c[0] === n; }); });
+  return SITE + '#m=' + [st.n, st.ml, cores.join('-'), st.anel, st.letra].join('.') + (st.nome.trim() ? '.' + encodeURIComponent(st.nome.trim()).replace(/[.!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16); }) : '');
+}
+function leLink() {
+  var m = /^#m=([234])\.(360|750)\.([\d-]+)\.([0-3])\.(serif|round|caps)(?:\.([^.]*))?$/.exec(location.hash); if (!m) return false;
+  var cores = m[3].split('-').map(function (i) { return CORES[+i] && CORES[+i][0]; }), nome = '';
+  if (cores.length !== +m[1] || cores.indexOf(undefined) >= 0 || +m[4] >= +m[1]) return false;
+  try { nome = decodeURIComponent(m[6] || '').slice(0, 12); } catch (e) {}
+  st.n = +m[1]; st.ml = +m[2]; cores.forEach(function (c, i) { st.cores[i] = c; }); st.anel = st.sel = +m[4]; st.letra = m[5]; st.nome = $('nome').value = nome;
+  return true;
+}
 function resumo() {
   var p = PRECO[st.n][st.ml], lista = [];
-  $('preco').textContent = $('barraP').textContent = reais(p);
+  rola($('preco'), reais(p)); rola($('barraP'), reais(p));
   $('barraR').textContent = st.n * 4 + ' cm · tigela ' + st.ml + ' ml';
   $('parc').textContent = '3x de ' + reais(p / 3) + ' sem juros'; $('avista').textContent = 'À vista ou no Pix: ' + reais(p * .95) + ' (5% off)';
   for (var i = st.n - 1; i >= 0; i--) lista.push(st.cores[i] + (i === st.anel ? ' (com o nome)' : ''));
-  $('wa').href = zap('Olá! Quero montar um LAGGA:\n• Altura: ' + st.n * 4 + ' cm (' + st.n + ' anéis)\n• Tigela: ' + st.ml + ' ml\n• Anéis de cima para baixo: ' + lista.join(', ') + '\n• Nome: ' + (st.nome.trim() || '-') + ' (letra ' + LETRAS[st.letra].nome + ')\n• Valor: ' + reais(p));
+  $('wa').href = zap('Olá! Quero montar um LAGGA:\n• Altura: ' + st.n * 4 + ' cm (' + st.n + ' anéis)\n• Tigela: ' + st.ml + ' ml\n• Anéis de cima para baixo: ' + lista.join(', ') + '\n• Nome: ' + (st.nome.trim() || '-') + ' (letra ' + LETRAS[st.letra].nome + ')\n• Valor: ' + reais(p) + '\n• Ver montado: ' + linkMontado());
 }
 function painel() { marca($('alt'), 'n', st.n); marca($('tig'), 'ml', st.ml); marca($('fonts'), 'f', st.letra); desenhaAneis(); resumo(); }
 function cena() { if (L3) L3.monta({ n: st.n, ml: st.ml, nomeIdx: st.anel, cores: st.cores.map(hexDe) }); }
 var espera = 0;
 function grava() { if (!L3) return; cancelAnimationFrame(espera); espera = requestAnimationFrame(function () { L3.gravaNome(nomeFinal() || (LETRAS[st.letra].alta ? 'SEU PET' : 'Seu pet'), LETRAS[st.letra].css); }); }
 function mostraNome() { if (L3) { if (L3.girando()) L3.girar(false); L3.vista('frente'); } }
+/* cores em cima do 3D: tocou no anel, troca ali mesmo */
+var tintas = $('tintas');
+$('tintasC').innerHTML = amostras.innerHTML;
+function abreTintas(i) {
+  escolhe(i); if (innerWidth > 860) return;   // no computador a paleta já está ao lado
+  tintas.hidden = false; L3.abreEspaco(true); var b = $('tintasC').querySelector('[aria-pressed="true"]'), cx = $('tintasC'); if (b) cx.scrollLeft = b.offsetLeft - cx.clientWidth / 2;
+}
+function fechaTintas() { if (tintas.hidden) return; tintas.hidden = true; if (L3) L3.abreEspaco(false); }
 function escolhe(i) { st.sel = i; desenhaAneis(); if (L3) L3.pisca(i); }
 function aoClicar(id, fn) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) fn(b.dataset, b); }); }
 
 aoClicar('alt', function (d) { st.n = +d.n; st.sel = Math.min(st.sel, st.n - 1); if (st.anel >= st.n) st.anel = st.n === 2 ? 1 : st.n - 2; painel(); cena(); });
 aoClicar('tig', function (d) { st.ml = +d.ml; painel(); cena(); });
 aoClicar('rings', function (d) { escolhe(+d.i); });
-aoClicar('sw', function (d) { if (st.cores[st.sel] === d.c) return; st.cores[st.sel] = d.c; desenhaAneis(); resumo(); if (L3) L3.pinta(st.sel, hexDe(d.c)); });
+function pintar(d) { if (!d.c || st.cores[st.sel] === d.c) return; st.cores[st.sel] = d.c; desenhaAneis(); resumo(); if (L3) L3.pinta(st.sel, hexDe(d.c)); }
+aoClicar('sw', pintar); aoClicar('tintasC', pintar);
+$('tintasX').addEventListener('click', fechaTintas);
+doc.addEventListener('pointerdown', function (e) { if (!tintas.hidden && !e.target.closest('.stage')) fechaTintas(); });
 aoClicar('fonts', function (d) { st.letra = d.f; marca($('fonts'), 'f', st.letra); resumo(); carregaLetra().then(grava); grava(); mostraNome(); });
 aoClicar('nring', function (d) { st.anel = st.sel = +d.i; desenhaAneis(); resumo(); if (L3) { L3.anelDoNome(st.anel); L3.pisca(st.anel); mostraNome(); } });
 $('nome').addEventListener('input', function (e) { st.nome = e.target.value; e.target.classList.remove('need'); grava(); resumo(); });
@@ -140,6 +180,13 @@ function prende(cx, e) {           // Tab circula dentro da janela aberta
   var f = qq('button,a[href]', cx).filter(function (x) { return !x.hidden; }), a = f[0], z = f[f.length - 1];
   if (e.shiftKey && doc.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && doc.activeElement === z) { e.preventDefault(); a.focus(); }
 }
+/* mandar o LAGGA montado para outra pessoa */
+$('mandar').addEventListener('click', function () {
+  var url = linkMontado(), nome = st.nome.trim(), aviso = function (t) { $('mandarOk').textContent = t; };
+  if (navigator.share && !FINO) { navigator.share({ title: 'LAGGA' + (nome ? ' de ' + nome : ''), text: 'Olha o LAGGA que eu montei:', url: url }).catch(function () {}); return; }
+  var copia = navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject();
+  copia.then(function () { aviso('Link copiado. É só colar na conversa.'); }).catch(function () { aviso(url); });
+});
 /* barra de preço do celular some quando o total de verdade aparece */
 new IntersectionObserver(function (e) { $('barra').classList.toggle('fora', e[0].isIntersecting || e[0].boundingClientRect.top < 0); }, { rootMargin: '0px 0px -70px' }).observe($('wa'));
 
@@ -155,7 +202,7 @@ function abre3D() {
     var toque = matchMedia('(pointer:coarse)').matches;
     try {
       L3 = m.criaLagga(palco, {
-        leve: toque, parado: !MOV, aoTocar: escolhe,
+        leve: toque, parado: !MOV, aoTocar: abreTintas,
         aoAbrir: function () { palco.classList.add('pronto'); },
         aoGirar: function (l) { $('views').querySelector('[data-v="spin"]').setAttribute('aria-pressed', String(l)); }
       });
@@ -242,7 +289,7 @@ doc.addEventListener('keydown', function (e) {
 
 var TITULO = { inicio: 'LA GALGA — Comedouros para pets', produtos: 'Monte seu LAGGA em 3D | LA GALGA', tamanho: 'Tamanhos | LA GALGA', cores: 'Cores | LA GALGA', duvidas: 'Dúvidas frequentes | LA GALGA', sobre: 'Sobre nós e a Ruth | LA GALGA', contato: 'Contato | LA GALGA' };
 var pgs = {}; qq('section.pg').forEach(function (s) { pgs[s.id] = s; s.dataset.id = s.id; s.id = 'pg-' + s.id; });   // sem id igual ao link, o navegador não pula a página
-function pagina() { var h = location.hash.slice(1); return pgs[h] ? h : 'inicio'; }
+function pagina() { var h = location.hash.slice(1); if (h.slice(0, 2) === 'm=') return 'produtos'; return pgs[h] ? h : 'inicio'; }
 function topo(suave) { scrollTo({ top: 0, behavior: suave && MOV ? 'smooth' : 'instant' }); }
 var fwa = $('fwa');
 function mostra() {
@@ -257,6 +304,7 @@ function mostra() {
 addEventListener('hashchange', function () {
   if (location.hash === '#conteudo') { doc.querySelector('main').focus(); history.replaceState(null, '', '#' + raiz.dataset.pg); return; }
   abreMenu(false); fechaCfm(); lbFecha(true);
+  if (leLink()) { painel(); cena(); carregaLetra().then(grava); }
   if (raiz.dataset.pg === pagina()) return;
   var muda = function () { mostra(); topo(false); };
   if (MOV && doc.startViewTransition && !doc.hidden) doc.startViewTransition(muda); else muda();
@@ -294,6 +342,17 @@ function pintaDia() {
 }
 dia.style.cssText = 'background-color:rgb(243,232,207);color:rgb(43,50,44)';
 
+/* peça por peça: a tigela sobe, depois cada anel se solta */
+var pecas = $('pecas'), pecasP = $('pecasPista'), camP = qq('[data-k]', pecas), txP = qq('li', $('pecasT')), pAntes = -1;
+function pintaPecas() {
+  var r = pecasP.getBoundingClientRect(), h = innerHeight; if (!r.height || r.top > h || r.bottom < 0) return;
+  var p = r.height - pecas.offsetHeight < 200 ? 1 : Math.min(Math.max(-r.top / (r.height - pecas.offsetHeight), 0), 1);
+  if (p === pAntes) return; pAntes = p;
+  var s = function (a, b) { var v = Math.min(Math.max((p - a) / (b - a), 0), 1); return v * v * (3 - 2 * v); };
+  var t = [s(.62, .8), s(.36, .54), s(.04, .3) * 1.7], meio = (t[0] + t[1] + t[2]) / 2, y = [meio, meio - t[0], meio - t[0] - t[1], meio - t[0] - t[1] - t[2]];
+  camP.forEach(function (c) { var img = c.tagName === 'IMG'; c.style.transform = 'translateY(' + (y[c.dataset.k] * 15 * (img ? 1 : 2.7)).toFixed(2) + '%)' + (img ? '' : ' scale(' + (1 - meio * .1).toFixed(3) + ')'); });
+  var n = p < .4 ? 0 : p < .62 ? 1 : p < .8 ? 2 : 3; txP.forEach(function (l, i) { l.classList.toggle('on', i === n); });
+}
 var rolar = $('rolar'), PATA = '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="14" cy="26" rx="6.5" ry="8.5" transform="rotate(-18 14 26)"/><ellipse cx="25" cy="15" rx="6.5" ry="9"/><ellipse cx="39" cy="15" rx="6.5" ry="9"/><ellipse cx="50" cy="26" rx="6.5" ry="8.5" transform="rotate(18 50 26)"/></svg>';
 var marcado = false, yAntes = scrollY, tAntes = 0, pataEm = 0;
 function pata(d) {
@@ -307,6 +366,7 @@ function rolou() {
   marcado = false; var y = scrollY, t = performance.now();
   rolar.classList.toggle('off', y > 40);
   if (raiz.dataset.pg === 'sobre' && MOV) pintaDia();
+  if (raiz.dataset.pg === 'inicio' && MOV) pintaPecas();
   if (MOV && FINO && t - tAntes < 200 && Math.abs(y - yAntes) / (t - tAntes) > 1.4) pata(y > yAntes ? 1 : -1);
   yAntes = y; tAntes = t;
 }
@@ -320,7 +380,7 @@ if (MOV && FINO) qq('#gal .tilt').forEach(function (t) {
 });
 
 /* ---------- começa ---------- */
-painel(); mostra(); topo(false);
+leLink(); painel(); mostra(); topo(false);
 /* deixa o montador baixado de antemão, com a página já quieta e sem gastar quem economiza dados */
 addEventListener('load', function () {
   var rede = navigator.connection || {}; if (rede.saveData || /2g/.test(rede.effectiveType || '')) return;
