@@ -31,6 +31,8 @@ var CAPA = [['ruth', 0], ['quindim', 6], ['ayla', 3], ['flora', 7]];
 /* ======================================================================================== */
 
 var doc = document, raiz = doc.documentElement;
+/* a mesma versão (?v=...) do site.js vale para o 3D: quem já visitou nunca mistura arquivo antigo com novo */
+var M3D = 'assets/js/lagga3d.js' + ((doc.currentScript && doc.currentScript.src.match(/\?v=\w+/)) || '');
 var $ = function (id) { return doc.getElementById(id); };
 var qq = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
 var MOV = raiz.classList.contains('mov');
@@ -198,7 +200,7 @@ function falha3D(msg) {
 }
 function abre3D() {
   if (pedido3D) return; pedido3D = true;
-  import(new URL('assets/js/lagga3d.js', doc.baseURI).href).then(function (m) {
+  import(new URL(M3D, doc.baseURI).href).then(function (m) {
     var toque = matchMedia('(pointer:coarse)').matches;
     try {
       L3 = m.criaLagga(palco, {
@@ -384,6 +386,6 @@ leLink(); painel(); mostra(); topo(false);
 /* deixa o montador baixado de antemão, com a página já quieta e sem gastar quem economiza dados */
 addEventListener('load', function () {
   var rede = navigator.connection || {}; if (rede.saveData || /2g/.test(rede.effectiveType || '')) return;
-  setTimeout(function () { ['assets/js/lagga3d.js'].forEach(function (u) { var l = doc.createElement('link'); l.rel = 'modulepreload'; l.href = u; doc.head.appendChild(l); }); }, 3500);
+  setTimeout(function () { [M3D].forEach(function (u) { var l = doc.createElement('link'); l.rel = 'modulepreload'; l.href = u; doc.head.appendChild(l); }); }, 3500);
 });
 })();
